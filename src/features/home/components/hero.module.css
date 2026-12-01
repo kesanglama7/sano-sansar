@@ -1,0 +1,339 @@
+/* No isolation here: the logo blends with the next section too. */
+.root {
+  position: relative;
+  overflow-x: clip;
+  background: var(--color-brand-ink);
+  color: #fff;
+}
+
+.displayFont {
+  font-family: "Arial Black", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 900;
+  text-rendering: geometricPrecision;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Hero */
+
+.heroSection {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100svh;
+  overflow: hidden;
+  background: var(--color-brand-ink);
+}
+
+/* Everything inside the hero; moved up slowly while the next section covers it. */
+.stage {
+  position: absolute;
+  inset: 0;
+}
+
+/*
+ * The gallery's natural size is the zoomed-in state: the center tile fills
+ * the hero. GSAP only scales it DOWN (to 1 / 3), so the GPU layer is
+ * rasterized at full size and stays sharp instead of being upscaled.
+ * Final grid: exactly fills the hero, with nine equal tiles all fully visible.
+ */
+.galleryAnchor {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 300%;
+  height: 300%;
+  transform: translate(-50%, -50%);
+}
+
+.gallery {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  /* Pre-scaled: appears as 4–8px once the grid is scaled down to 1/3. */
+  gap: clamp(12px, 1.2vw, 24px);
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.tile {
+  position: relative;
+  overflow: hidden;
+  background: #111;
+}
+
+/* Same background as the illustration, so the contained image blends in. */
+.centerTile {
+  position: relative;
+  z-index: 2;
+  overflow: hidden;
+  background: #fcfafa;
+}
+
+.centerImage {
+  object-fit: contain;
+  user-select: none;
+}
+
+/* Darkens only the center tile, making a calm panel behind the about text. */
+.centerDim {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: var(--color-brand-ink);
+  opacity: 0;
+}
+
+.tileImage {
+  object-fit: cover;
+  user-select: none;
+}
+
+.tileShade {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 8%);
+}
+
+/* Darkens the whole hero while the next section covers it. */
+.dim {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: var(--color-brand-ink);
+  opacity: 0;
+}
+
+/* Temporary fixed menu */
+
+.header {
+  pointer-events: none;
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 120;
+  display: flex;
+  justify-content: flex-end;
+  padding: 20px 18px;
+}
+
+.menuButton {
+  pointer-events: auto;
+  display: flex;
+  width: 146px;
+  height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  border: 2px solid rgb(255 255 255 / 24%);
+  background: var(--color-brand-ink);
+  padding-inline: 14px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.menuPlus {
+  position: relative;
+  width: 15px;
+  height: 15px;
+}
+
+.menuPlus::before,
+.menuPlus::after {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  background: var(--color-brand-green);
+  content: "";
+  transform: translate(-50%, -50%);
+}
+
+.menuPlus::before {
+  width: 14px;
+  height: 2px;
+}
+
+.menuPlus::after {
+  width: 2px;
+  height: 14px;
+}
+
+/*
+ * The wordmark is rendered at its natural large size.
+ * GSAP only scales it down, so it stays crisp.
+ */
+
+.logoPosition {
+  position: fixed;
+  left: 18px;
+  top: 6px;
+  z-index: 121;
+  display: block;
+  /* Readable on the white illustration, dark photos and light sections. */
+  color: #fff;
+  mix-blend-mode: difference;
+  text-decoration: none;
+  transform-origin: top left;
+  will-change: transform, opacity;
+  /* Hidden until GSAP positions it, so it never flashes at the top first. */
+  opacity: 0;
+  visibility: hidden;
+}
+
+.logoClip {
+  display: block;
+  overflow: hidden;
+}
+
+.logo {
+  display: block;
+  white-space: nowrap;
+  color: inherit;
+  font-size: clamp(6rem, 16vw, 9rem);
+  line-height: 0.8;
+  letter-spacing: -0.055em;
+  backface-visibility: hidden;
+}
+
+.logoLine {
+  display: block;
+}
+
+/* Title: beside the large wordmark on first paint, leaves as the grid zooms out. */
+
+.title {
+  position: absolute;
+  right: 3vw;
+  bottom: 4vh;
+  z-index: 50;
+  max-width: 12ch;
+  margin: 0;
+  color: #fff;
+  mix-blend-mode: difference;
+  font-size: clamp(2rem, 1.6rem + 1.4vw, 3.25rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  transform-origin: bottom right;
+  will-change: transform, opacity, filter;
+}
+
+.titleMuted {
+  opacity: 0.6;
+}
+
+/* About: revealed word by word in the middle of the darkened grid. */
+
+.about {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding-inline: 24px;
+  text-align: center;
+}
+
+/* Sized to sit inside the zoomed-out center tile (40% of the hero). */
+.aboutText {
+  max-width: min(30ch, 34vw);
+  margin: 0;
+  color: #fff;
+  font-size: clamp(1.25rem, 0.85rem + 1.1vw, 2.1rem);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+}
+
+/*
+ * inline-block so each word can move (transforms don't apply to inline
+ * elements). Hidden until GSAP reveals it, so nothing shows early.
+ */
+.aboutText [data-split-word] {
+  display: inline-block;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.highlight {
+  color: var(--color-brand-green);
+  font-weight: 700;
+}
+
+.cta {
+  pointer-events: auto;
+  display: inline-flex;
+  min-width: 168px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  border-radius: 2px;
+  background: var(--color-brand-teal);
+  padding: 12px 14px;
+  color: var(--color-brand-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  text-transform: uppercase;
+  opacity: 0;
+  visibility: hidden;
+  transition: background-color 0.2s ease;
+}
+
+.cta:hover {
+  background: var(--color-brand-green);
+}
+
+.cta:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+@media (max-width: 767px) {
+  .gallery {
+    gap: 12px;
+  }
+
+  .header {
+    padding: 16px 14px;
+  }
+
+  .menuButton {
+    width: 118px;
+    height: 42px;
+  }
+
+  .logoPosition {
+    left: 14px;
+    top: 18px;
+  }
+
+  .logo {
+    font-size: clamp(4rem, 22vw, 11rem);
+  }
+
+  .aboutText {
+    max-width: 64vw;
+    font-size: 1.25rem;
+  }
+
+  /* On phones the large wordmark sits at the bottom, so the title goes on top. */
+  .title {
+    top: 84px;
+    right: auto;
+    bottom: auto;
+    left: 14px;
+    font-size: clamp(2rem, 9vw, 2.75rem);
+    transform-origin: top left;
+  }
+}
