@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
 
+import { Header } from "@/components/layout/header";
 import { siteConfig } from "@/config/site";
+import { kalam, patrickHand } from "@/lib/fonts";
+import { cn } from "@/lib/utils";
 import { SmoothScrollProvider } from "@/providers/smooth-scroll-provider";
 
 import "./globals.css";
@@ -29,9 +32,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang={siteConfig.locale}>
+    <html lang={siteConfig.locale} className={cn(kalam.variable, patrickHand.variable)}>
       <body className="antialiased">
-        <SmoothScrollProvider>{children}</SmoothScrollProvider>
+        <SmoothScrollProvider>
+          <Header />
+          {children}
+        </SmoothScrollProvider>
       </body>
     </html>
   );

@@ -4,3 +4,4 @@ build
 node_modules
 bun.lock
 next-env.d.ts
+design-system

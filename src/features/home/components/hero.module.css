@@ -1,14 +1,24 @@
 /* No isolation here: the logo blends with the next section too. */
 .root {
+  /*
+   * The gallery is drawn at its zoomed-in size and scaled DOWN by GSAP.
+   * Sizes of the sketchbook details (borders, shadows, tape, gaps) are
+   * multiplied by --k = 1 / final grid scale, so they read at design-system
+   * size once zoomed out. Keep in sync with GRID_FINAL_SCALE in hero.tsx.
+   */
+  --k: 2.86;
+  /* Size of the center tile relative to the side photos. */
+  --center: 1.4fr;
   position: relative;
   overflow-x: clip;
-  background: var(--color-brand-ink);
+  background: var(--color-paper);
   color: #fff;
 }
 
+/* Sketchbook heading font (Kalam), see src/lib/fonts.ts */
 .displayFont {
-  font-family: "Arial Black", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-weight: 900;
+  font-family: var(--font-heading);
+  font-weight: 700;
   text-rendering: geometricPrecision;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -22,7 +32,10 @@
   width: 100%;
   height: 100svh;
   overflow: hidden;
-  background: var(--color-brand-ink);
+  /* Notebook paper with the dot grid, like the rest of the site. */
+  background-color: var(--color-paper);
+  background-image: radial-gradient(var(--color-muted) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
 /* Everything inside the hero; moved up slowly while the next section covers it. */
@@ -33,9 +46,9 @@
 
 /*
  * The gallery's natural size is the zoomed-in state: the center tile fills
- * the hero. GSAP only scales it DOWN (to 1 / 3), so the GPU layer is
- * rasterized at full size and stays sharp instead of being upscaled.
- * Final grid: exactly fills the hero, with nine equal tiles all fully visible.
+ * the hero. GSAP only scales it DOWN (to GRID_FINAL_SCALE), so the GPU layer
+ * is rasterized at full size and stays sharp instead of being upscaled.
+ * Final grid on desktop: a board of taped photos with paper around it.
  */
 .galleryAnchor {
   position: absolute;
@@ -51,26 +64,96 @@
   display: grid;
   width: 100%;
   height: 100%;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: repeat(3, minmax(0, 1fr));
-  /* Pre-scaled: appears as 4–8px once the grid is scaled down to 1/3. */
-  gap: clamp(12px, 1.2vw, 24px);
+  /*
+   * The center tile is larger than the photos around it, so the grid can
+   * zoom out to a board of taped photos while the about text still fits.
+   */
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--center)) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, var(--center)) minmax(0, 1fr);
+  /* Pre-scaled: room for the tilts and hard shadows once zoomed out. */
+  gap: calc(var(--k) * clamp(18px, 1.6vw, 28px));
   transform-origin: center center;
+  /*
+   * Before GSAP sets the exact scale (page still loading), roughly fit the
+   * center tile to the screen (its size is about 1.23 hero on desktop, just
+   * under 1 on phones). GSAP overwrites it.
+   */
+  transform: scale(0.84);
   will-change: transform;
 }
 
+/* A side photo: taped, slightly tilted sketchbook print. */
 .tile {
   position: relative;
-  overflow: hidden;
-  background: #111;
 }
 
-/* Same background as the illustration, so the contained image blends in. */
+.tile:nth-child(odd) {
+  rotate: -1deg;
+}
+
+.tile:nth-child(even) {
+  rotate: 1.2deg;
+}
+
+/* The print itself: thick pencil border, wobbly corners, hard shadow. */
+.tileFrame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: calc(var(--k) * 3px) solid var(--color-pencil);
+  border-radius: calc(var(--k) * 12px) calc(var(--k) * 90px) calc(var(--k) * 12px)
+    calc(var(--k) * 90px) / calc(var(--k) * 90px) calc(var(--k) * 12px) calc(var(--k) * 90px)
+    calc(var(--k) * 12px);
+  background: var(--color-muted);
+  box-shadow: calc(var(--k) * 8px) calc(var(--k) * 8px) 0 0 var(--color-pencil);
+}
+
+/* Masking tape across the top edge (pre-scaled like everything else). */
+.tape {
+  position: absolute;
+  top: calc(var(--k) * -14px);
+  left: 50%;
+  z-index: 3;
+  width: calc(var(--k) * 96px);
+  height: calc(var(--k) * 28px);
+  translate: -50% 0;
+  rotate: -3deg;
+  border: calc(var(--k) * 1px) dashed oklch(from var(--color-pencil) l c h / 25%);
+  border-radius: calc(var(--k) * 3px);
+  background: oklch(from var(--color-muted) l c h / 92%);
+  box-shadow: 0 calc(var(--k) * 1px) 0 oklch(from var(--color-pencil) l c h / 15%);
+  pointer-events: none;
+}
+
+/* Every photo is taped, each strip a little differently. */
+.tile:nth-child(3n + 1) .tape {
+  left: 34%;
+  rotate: -5deg;
+}
+
+.tile:nth-child(3n + 2) .tape {
+  left: 64%;
+  rotate: 4deg;
+}
+
+/*
+ * The main sheet. It starts filling the screen; its border sits just outside
+ * the viewport (see getInitialGalleryScale) and appears as the grid zooms out.
+ * Same background as the illustration, so the contained image blends in.
+ */
 .centerTile {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: calc(var(--k) * 3px) solid var(--color-pencil);
+  background: #fcfafa;
+  box-shadow: calc(var(--k) * 8px) calc(var(--k) * 8px) 0 0 var(--color-pencil);
+}
+
+/* Holds the center tile and its tape (the tile itself clips its content). */
+.centerWrap {
   position: relative;
   z-index: 2;
-  overflow: hidden;
-  background: #fcfafa;
 }
 
 .centerImage {
@@ -83,7 +166,7 @@
   pointer-events: none;
   position: absolute;
   inset: 0;
-  background: var(--color-brand-ink);
+  background: var(--color-pencil);
   opacity: 0;
 }
 
@@ -98,69 +181,23 @@
   background: rgb(0 0 0 / 8%);
 }
 
+/* Dims a side photo while the about text is shown (GSAP sets the opacity). */
+.tileDim {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: var(--color-pencil);
+  opacity: 0;
+}
+
 /* Darkens the whole hero while the next section covers it. */
 .dim {
   pointer-events: none;
   position: absolute;
   inset: 0;
   z-index: 40;
-  background: var(--color-brand-ink);
+  background: var(--color-pencil);
   opacity: 0;
-}
-
-/* Temporary fixed menu */
-
-.header {
-  pointer-events: none;
-  position: fixed;
-  inset-inline: 0;
-  top: 0;
-  z-index: 120;
-  display: flex;
-  justify-content: flex-end;
-  padding: 20px 18px;
-}
-
-.menuButton {
-  pointer-events: auto;
-  display: flex;
-  width: 146px;
-  height: 48px;
-  align-items: center;
-  justify-content: space-between;
-  border: 2px solid rgb(255 255 255 / 24%);
-  background: var(--color-brand-ink);
-  padding-inline: 14px;
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-
-.menuPlus {
-  position: relative;
-  width: 15px;
-  height: 15px;
-}
-
-.menuPlus::before,
-.menuPlus::after {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  background: var(--color-brand-green);
-  content: "";
-  transform: translate(-50%, -50%);
-}
-
-.menuPlus::before {
-  width: 14px;
-  height: 2px;
-}
-
-.menuPlus::after {
-  width: 2px;
-  height: 14px;
 }
 
 /*
@@ -195,8 +232,9 @@
   white-space: nowrap;
   color: inherit;
   font-size: clamp(6rem, 16vw, 9rem);
-  line-height: 0.8;
-  letter-spacing: -0.055em;
+  /* Kalam has tall ascenders; a tighter line-height would clip them. */
+  line-height: 0.92;
+  letter-spacing: -0.02em;
   backface-visibility: hidden;
 }
 
@@ -215,10 +253,11 @@
   margin: 0;
   color: #fff;
   mix-blend-mode: difference;
+  font-family: var(--font-heading);
   font-size: clamp(2rem, 1.6rem + 1.4vw, 3.25rem);
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.04em;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
   transform-origin: bottom right;
   will-change: transform, opacity, filter;
 }
@@ -238,20 +277,22 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 28px;
+  gap: clamp(14px, 2.4vh, 28px);
   padding-inline: 24px;
   text-align: center;
 }
 
-/* Sized to sit inside the zoomed-out center tile (40% of the hero). */
+/* Sized to sit inside the zoomed-out center tile. */
 .aboutText {
-  max-width: min(30ch, 34vw);
+  /* Sized to fit the zoomed-out center tile (≈ 37% of the hero). */
+  max-width: min(30ch, 30vw);
   margin: 0;
   color: #fff;
-  font-size: clamp(1.25rem, 0.85rem + 1.1vw, 2.1rem);
-  font-weight: 500;
-  line-height: 1.12;
-  letter-spacing: -0.03em;
+  font-family: var(--font-heading);
+  /* Follows the viewport height too: the tile is short on wide, low screens. */
+  font-size: clamp(1rem, min(1.4vw, 2.6vh) + 0.3rem, 1.9rem);
+  font-weight: 400;
+  line-height: 1.2;
 }
 
 /*
@@ -264,53 +305,30 @@
   visibility: hidden;
 }
 
+/* One accent colour: marker red. */
 .highlight {
-  color: var(--color-brand-green);
+  color: var(--color-marker);
   font-weight: 700;
 }
 
+/* Wrapper GSAP reveals; the button look comes from <WobblyButton>. */
 .cta {
   pointer-events: auto;
-  display: inline-flex;
-  min-width: 168px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  border-radius: 2px;
-  background: var(--color-brand-teal);
-  padding: 12px 14px;
-  color: var(--color-brand-ink);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
-  font-weight: 700;
-  text-decoration: none;
-  text-transform: uppercase;
   opacity: 0;
   visibility: hidden;
-  transition: background-color 0.2s ease;
-}
-
-.cta:hover {
-  background: var(--color-brand-green);
-}
-
-.cta:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 3px;
 }
 
 @media (max-width: 767px) {
+  .root {
+    /* 1 / GRID_FINAL_SCALE.mobile (0.62) */
+    --k: 1.61;
+    /* Phones keep equal tiles: the center already fills most of the width. */
+    --center: 1fr;
+  }
+
   .gallery {
-    gap: 12px;
-  }
-
-  .header {
-    padding: 16px 14px;
-  }
-
-  .menuButton {
-    width: 118px;
-    height: 42px;
+    gap: calc(var(--k) * 14px);
+    transform: scale(1.06);
   }
 
   .logoPosition {
@@ -323,8 +341,17 @@
   }
 
   .aboutText {
-    max-width: 64vw;
-    font-size: 1.25rem;
+    max-width: 54vw;
+    font-size: 1.2rem;
+  }
+
+  /*
+   * Portrait phones: the 16:9 illustration would be a small strip in a tall
+   * tile. Its content sits in the middle third, so enlarge it and let the
+   * empty white sides crop away.
+   */
+  .centerImage {
+    transform: scale(1.8);
   }
 
   /* On phones the large wordmark sits at the bottom, so the title goes on top. */

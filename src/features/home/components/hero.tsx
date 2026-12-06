@@ -1,11 +1,13 @@
 "use client";
 
+import { ArrowDownRight } from "lucide-react";
 import Image from "next/image";
 import { useRef } from "react";
 
 import { SplitWords } from "@/components/animations/split-words";
+import { WobblyButton } from "@/components/ui/wobbly-button";
 import { siteConfig } from "@/config/site";
-import { gsap, useGSAP } from "@/lib/gsap";
+import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { cn } from "@/lib/utils";
 
 import { heroGridImages } from "./assets";
@@ -18,10 +20,11 @@ type MediaConditions = {
 
 /**
  * Scale of the grid once zoomed out (see .galleryAnchor in the CSS).
- * The center tile stays large (it holds the about text) and the side photos
- * frame it. 1/3 would show the full 3 × 3 grid edge to edge.
+ * --k in hero.module.css is 1 / this value: keep them in sync.
+ * The center tile is larger than the side photos (--center in the CSS), so
+ * at 0.35 the board nearly fills the screen on desktop.
  */
-const GRID_FINAL_SCALE = { desktop: 0.4, mobile: 0.72 } as const;
+const GRID_FINAL_SCALE = { desktop: 0.35, mobile: 0.62 } as const;
 
 /**
  * Scroll choreography, modeled on the reference video. One timeline, measured
@@ -97,6 +100,7 @@ export function Hero() {
       const aboutText = q("[data-hero-about-text]");
       const cta = q("[data-hero-cta]");
       const sideImages = select<HTMLElement>("[data-hero-side-image]");
+      const sideDims = select<HTMLElement>("[data-hero-side-dim]");
       const words = select<HTMLElement>("[data-split-word]");
 
       if (!section || !stage || !gallery || !centerTile || !centerDim || !logo) return;
@@ -108,19 +112,27 @@ export function Hero() {
       // changes, including the reduced-motion preference.
       media.add(
         {
+          // matchMedia only runs the setup when at least one condition
+          // matches, so phones need their own condition (isMobile).
           isDesktop: "(min-width: 768px)",
+          isMobile: "(max-width: 767.98px)",
           reduceMotion: "(prefers-reduced-motion: reduce)",
         },
         (context) => {
           const { isDesktop, reduceMotion } = context.conditions as MediaConditions;
           const gridFinalScale = isDesktop ? GRID_FINAL_SCALE.desktop : GRID_FINAL_SCALE.mobile;
+          // On phones the about text fills the screen width, so the wordmark
+          // must reach the header before the text appears instead of
+          // travelling through it.
+          const logoEnd = isDesktop ? TIMELINE.logoEnd : TIMELINE.wordsStart;
 
-          // Scale at which the center tile exactly covers the hero (≈ 1, it
-          // only absorbs the grid gaps), so the whole illustration is visible.
+          // Scale at which the inside of the center tile exactly covers the
+          // hero (≈ 1, it only absorbs the grid gaps). clientWidth excludes
+          // the sketch border, so the border starts just off screen.
           const getInitialGalleryScale = () =>
             Math.max(
-              section.clientWidth / centerTile.offsetWidth,
-              section.clientHeight / centerTile.offsetHeight,
+              section.clientWidth / centerTile.clientWidth,
+              section.clientHeight / centerTile.clientHeight,
             );
 
           // Size of the small header logo at the end of the hero.
@@ -136,18 +148,36 @@ export function Hero() {
             return section.clientHeight - topOffset - logo.offsetHeight - bottomOffset;
           };
 
-          gsap.set(logo, { transformOrigin: "top left", autoAlpha: 1 });
+          gsap.set(logo, { transformOrigin: "top left" });
+
+          // The wordmark is measured, so wait for the hand-written font
+          // before showing it, then re-measure everything once.
+          let active = true;
+          const revealLogo = () => {
+            if (!active) return;
+            ScrollTrigger.refresh();
+            gsap.to(logo, { autoAlpha: 1, duration: 0.5, ease: "power1.out" });
+          };
+          void document.fonts.ready.then(revealLogo);
 
           if (reduceMotion) {
             // Static end state: zoomed-out grid, dark center, about text visible.
             gsap.set(gallery, { scale: gridFinalScale });
             gsap.set(logo, { x: 0, y: 0, scale: getFinalLogoScale() });
             gsap.set(centerDim, { opacity: DARKNESS.center });
-            gsap.set(dim, { opacity: DARKNESS.sides });
+            gsap.set(sideDims, { opacity: DARKNESS.sides });
             gsap.set(title, { autoAlpha: 0 });
             gsap.set([...words, cta], { autoAlpha: 1 });
-            return;
+            return () => {
+              active = false;
+            };
           }
+
+          // The next section only overlaps the hero once the pin (and its
+          // scroll space) exists. Before this, e.g. while the page loads, the
+          // sections stack normally, so the next one never covers the hero.
+          const root = document.documentElement;
+          root.dataset.heroPinned = "";
 
           gsap
             .timeline({
@@ -170,7 +200,7 @@ export function Hero() {
             .fromTo(
               logo,
               { y: getInitialLogoY, scale: 1 },
-              { y: 0, scale: getFinalLogoScale, duration: TIMELINE.logoEnd },
+              { y: 0, scale: getFinalLogoScale, duration: logoEnd },
               0,
             )
             .fromTo(
@@ -214,8 +244,9 @@ export function Hero() {
               },
               TIMELINE.centerDimStart,
             )
+            // Only the photos dim, so the paper around them stays light.
             .fromTo(
-              dim,
+              sideDims,
               { opacity: 0 },
               {
                 opacity: DARKNESS.sides,
@@ -245,10 +276,20 @@ export function Hero() {
             // rises more slowly behind it (parallax), darkens, and the about
             // text fades back.
             .to(stage, { yPercent: -30, duration: 1 }, TIMELINE.coverStart)
-            .to(dim, { opacity: DARKNESS.cover, duration: 1 }, TIMELINE.coverStart)
+            .fromTo(
+              dim,
+              { opacity: 0 },
+              { opacity: DARKNESS.cover, duration: 1 },
+              TIMELINE.coverStart,
+            )
             .to(aboutText, { opacity: 0.45, duration: 0.6 }, TIMELINE.coverStart)
             // Pad the timeline to exactly TIMELINE_TOTAL so 1s = 1 viewport.
             .set({}, {}, TIMELINE_TOTAL);
+
+          return () => {
+            active = false;
+            delete root.dataset.heroPinned;
+          };
         },
       );
 
@@ -259,14 +300,6 @@ export function Hero() {
 
   return (
     <div ref={rootRef} className={styles.root}>
-      {/* Temporary menu button; the real header comes in a later phase. */}
-      <div className={styles.header}>
-        <button type="button" aria-label="Open navigation menu" className={styles.menuButton}>
-          <span>Menu</span>
-          <span className={styles.menuPlus} aria-hidden="true" />
-        </button>
-      </div>
-
       {/* One element: giant hero wordmark → small fixed header logo. */}
       <a
         data-hero-logo
@@ -288,32 +321,39 @@ export function Hero() {
             <div data-hero-gallery className={styles.gallery}>
               {heroGridImages.map((image) =>
                 image.isMain ? (
-                  <div key={image.id} data-hero-center-tile className={styles.centerTile}>
-                    {/* Contained, never cropped: the whole illustration stays visible. */}
-                    <Image
-                      fill
-                      preload
-                      quality={90}
-                      src={image.src}
-                      alt={image.alt}
-                      sizes="(min-width: 768px) 100vw, 115vw"
-                      className={styles.centerImage}
-                      draggable={false}
-                    />
-                    <div data-hero-center-dim className={styles.centerDim} aria-hidden="true" />
+                  <div key={image.id} className={styles.centerWrap}>
+                    <span className={styles.tape} aria-hidden="true" />
+                    <div data-hero-center-tile className={styles.centerTile}>
+                      {/* Contained, never cropped: the whole illustration stays visible. */}
+                      <Image
+                        fill
+                        preload
+                        quality={90}
+                        src={image.src}
+                        alt={image.alt}
+                        sizes="(min-width: 768px) 125vw, 115vw"
+                        className={styles.centerImage}
+                        draggable={false}
+                      />
+                      <div data-hero-center-dim className={styles.centerDim} aria-hidden="true" />
+                    </div>
                   </div>
                 ) : (
                   <div key={image.id} className={styles.tile}>
-                    <Image
-                      data-hero-side-image
-                      fill
-                      src={image.src}
-                      alt={image.alt}
-                      sizes="(min-width: 768px) 60vw, 70vw"
-                      className={styles.tileImage}
-                      draggable={false}
-                    />
-                    <div className={styles.tileShade} />
+                    <span className={styles.tape} aria-hidden="true" />
+                    <div className={styles.tileFrame}>
+                      <Image
+                        data-hero-side-image
+                        fill
+                        src={image.src}
+                        alt={image.alt}
+                        sizes="(min-width: 768px) 60vw, 70vw"
+                        className={styles.tileImage}
+                        draggable={false}
+                      />
+                      <div className={styles.tileShade} />
+                      <div data-hero-side-dim className={styles.tileDim} aria-hidden="true" />
+                    </div>
                   </div>
                 ),
               )}
@@ -332,10 +372,12 @@ export function Hero() {
             <p data-hero-about-text className={styles.aboutText}>
               <SplitWords segments={ABOUT_SEGMENTS} />
             </p>
-            <a data-hero-cta href="#about" className={styles.cta}>
-              <span>About us</span>
-              <span aria-hidden="true">↘</span>
-            </a>
+            <div data-hero-cta className={styles.cta}>
+              <WobblyButton href="#about" variant="ink">
+                <span>About us</span>
+                <ArrowDownRight aria-hidden="true" className="size-5" />
+              </WobblyButton>
+            </div>
           </div>
         </div>
       </section>
