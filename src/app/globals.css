@@ -19,6 +19,7 @@
   --color-ink: #2d5da1; /* secondary accent: CTAs, focus, links */
   --color-muted: #e5e0d8; /* dot grid, dashed dividers */
   --color-postit: #fff9c4; /* sticky tags, selection */
+  --color-cream: #faf3e3; /* warm cream: "Our story" section */
 
   /* Typography: variables injected by next/font on <html> (src/lib/fonts.ts) */
   --font-heading: var(--font-kalam), cursive;

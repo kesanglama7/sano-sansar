@@ -1,7 +1,6 @@
 /*
- * About us section content, from Fundació Petit Món's own "Who we are" page.
- * Photos are still placeholders from the hero set. Keep the words here, the
- * layout in about-section.tsx.
+ * About us section content. Photos are still placeholders from the hero set.
+ * Keep the words here, the layout in about-section.tsx.
  */
 
 export type AboutPhoto = {
@@ -39,10 +38,10 @@ export const aboutPhotos: AboutPhoto[] = [
 ];
 
 export const aboutStory = {
-  lead: "Sano Sansar means “small world” in Nepali, just as Petit Món does in Catalan. We are the Nepal home of Fundació Petit Món.",
+  lead: "Sano Sansar means “small world” in Nepali. In Kathmandu, it is a home where children who have had a hard start find safety, care and a family.",
   title: "Our first steps",
   paragraphs: [
-    "Petit Món's very first project was a refuge in Kathmandu for girls rescued from the streets and from trafficking. It began with the help of the Karmapa Society and its founder, Gustavo Pacheco, who first told us about these girls and how we could help them.",
+    "Our very first project was a refuge in Kathmandu for girls rescued from the streets and from trafficking. It began with the help of the Karmapa Society and its founder, Gustavo Pacheco, who first told us about these girls and how we could help them.",
     "Then plans changed. While our building was being finished, the government closed an isolated refuge run by another local NGO, and around thirty children who lived there moved into our new home. A project meant only for girls became a home for children from all kinds of backgrounds: the Sano Sansar Children's Home.",
   ],
 } as const;
@@ -59,20 +58,21 @@ export type AboutCard = {
   accent: "ink" | "pencil" | "marker";
 };
 
+// Placeholder copy — replace with the organization's own words.
 export const aboutCards: AboutCard[] = [
   {
     title: "Who we are",
-    text: "Petit Món is a charity founded in 2008 in Barcelona to improve the quality of life of the most vulnerable groups in society, with the express aim of giving them a better future.",
+    text: "Sano Sansar is a children's home in Kathmandu, Nepal: a small world where children from difficult backgrounds grow up safe, loved and together.",
     accent: "ink",
   },
   {
     title: "Our goals",
-    text: "Three dreams guide our work. The first: to reach out to people, especially boys and girls, who have had difficult and challenging lives, and help them build a better life for themselves.",
+    text: "We reach out to children who have had difficult and challenging lives, and help them build a better life for themselves, one little step at a time.",
     accent: "pencil",
   },
   {
     title: "Our projects",
-    text: "Every project starts from a detailed, in-depth knowledge of the difficult, often dramatic, circumstances of a group or a person. We use that knowledge to change the present.",
+    text: "Every project starts from knowing a child's story in depth: their circumstances, needs and dreams. We use that knowledge to change the present.",
     accent: "marker",
   },
 ];

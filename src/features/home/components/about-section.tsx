@@ -1,10 +1,10 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowDownRight } from "lucide-react";
 import Image from "next/image";
 
+import { PinUnderNext } from "@/components/animations/pin-under-next";
 import { RevealGroup } from "@/components/animations/reveal-group";
 import { StickyTag } from "@/components/ui/sticky-tag";
 import { WobblyButton } from "@/components/ui/wobbly-button";
-import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 
 import { aboutCards, aboutPhotos, aboutQuote, aboutStory, type AboutCard } from "./about-content";
@@ -23,18 +23,15 @@ const accentClasses: Record<AboutCard["accent"], { shadow: string; text: string 
   marker: { shadow: "shadow-marker", text: "text-marker" },
 };
 
-const externalLink = { target: "_blank", rel: "noopener noreferrer" } as const;
-
 /**
  * About us: Sano Sansar's story, a polaroid collage, a quote and three cards
- * about Fundació Petit Món.
+ * about what we do.
  * Once the hero is pinned (html[data-hero-pinned], set by the hero) the
  * section is pulled up one viewport height so it slides over the hero during
  * the last screen of the hero's scroll. Without the pin there is no overlap.
+ * In turn, it stays pinned once finished while "Our story" slides over it.
  */
 export function AboutSection() {
-  const { parentOrg } = siteConfig;
-
   return (
     <section
       id="about"
@@ -96,23 +93,19 @@ export function AboutSection() {
             >
               <div className="tape" aria-hidden="true" />
               <p className="font-heading text-sm tracking-widest uppercase opacity-40">
-                Same name, two languages
+                Our name, in Nepali
               </p>
               <p className="mt-2 font-heading text-2xl leading-snug">
-                Petit Món <span className="text-pencil/50">(Catalan)</span>
-                <br />= Sano Sansar <span className="text-pencil/50">(Nepali)</span>
-                <br />= <span className="text-marker">small world</span>
+                Sano <span className="text-pencil/50">(small)</span>
+                <br />+ Sansar <span className="text-pencil/50">(world)</span>
+                <br />= <span className="text-marker">a small world</span>
               </p>
             </aside>
 
             <div data-reveal className="mt-10 flex flex-wrap gap-4">
-              <WobblyButton href={parentOrg.url} variant="ink" {...externalLink}>
-                <span>Visit {parentOrg.name}</span>
-                <ArrowUpRight aria-hidden="true" className="size-5" />
-              </WobblyButton>
-              <WobblyButton href={parentOrg.facebook} {...externalLink}>
-                <span>Follow on Facebook</span>
-                <ArrowUpRight aria-hidden="true" className="size-5" />
+              <WobblyButton href="#what-we-do" variant="ink">
+                <span>What we do</span>
+                <ArrowDownRight aria-hidden="true" className="size-5" />
               </WobblyButton>
             </div>
           </div>
@@ -170,10 +163,10 @@ export function AboutSection() {
           </figcaption>
         </figure>
 
-        {/* About Petit Món */}
-        <div className="mt-28 md:mt-36">
+        {/* What we do */}
+        <div id="what-we-do" className="mt-28 scroll-mt-28 md:mt-36">
           <p data-reveal className="font-heading text-sm tracking-widest text-pencil/40 uppercase">
-            About {parentOrg.name}
+            What we do
           </p>
           <ul role="list" className="mt-10 grid gap-12 md:grid-cols-3 md:gap-8">
             {aboutCards.map((card, index) => {
@@ -206,6 +199,9 @@ export function AboutSection() {
           </ul>
         </div>
       </RevealGroup>
+
+      {/* Stays pinned while the "Our story" section slides over it. */}
+      <PinUnderNext />
     </section>
   );
 }

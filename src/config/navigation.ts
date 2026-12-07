@@ -8,4 +8,5 @@ export type NavItem = {
 export const navItems: NavItem[] = [
   { title: "Home", href: "#home" },
   { title: "About us", href: "#about" },
+  { title: "Our story", href: "#story" },
 ];
