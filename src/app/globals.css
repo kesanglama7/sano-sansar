@@ -20,6 +20,7 @@
   --color-muted: #e5e0d8; /* dot grid, dashed dividers */
   --color-postit: #fff9c4; /* sticky tags, selection */
   --color-cream: #faf3e3; /* warm cream: "Our story" section */
+  --color-night: #1a1a1a; /* dark panels: menu, preloader */
 
   /* Typography: variables injected by next/font on <html> (src/lib/fonts.ts) */
   --font-heading: var(--font-kalam), cursive;
@@ -131,6 +132,12 @@
     /* Keep the scrollbar's space when the menu locks scrolling (overflow: hidden),
        so the page and the fixed Menu button don't jump sideways. */
     scrollbar-gutter: stable;
+  }
+
+  /* No scrolling while the preloader covers the page (from the first paint,
+     before any JavaScript runs). It is removed once the curtain has lifted. */
+  html:has([data-preloader]) {
+    overflow: hidden;
   }
 
   body {

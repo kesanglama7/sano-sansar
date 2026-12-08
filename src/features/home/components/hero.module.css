@@ -30,7 +30,14 @@
   position: relative;
   z-index: 1;
   width: 100%;
-  height: 100svh;
+  /*
+   * Phones: the browser bars collapse while scrolling, and ScrollTrigger
+   * locks the pinned hero's height in px. lvh (the screen without bars) keeps
+   * it covering the whole screen either way, so no gap ever shows below it.
+   * The content inside (.stage) follows the visible area (dvh).
+   */
+  height: 100vh;
+  height: 100lvh;
   overflow: hidden;
   /* Notebook paper with the dot grid, like the rest of the site. */
   background-color: var(--color-paper);
@@ -38,10 +45,16 @@
   background-size: 24px 24px;
 }
 
-/* Everything inside the hero; moved up slowly while the next section covers it. */
+/*
+ * Everything inside the hero; moved up slowly while the next section covers it.
+ * Sized to the visible screen (dvh): with the phone's browser bars shown, the
+ * wordmark and centered content sit above the bars, not behind them.
+ */
 .stage {
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto;
+  height: 100%;
+  height: 100dvh;
 }
 
 /*
@@ -260,6 +273,11 @@
   letter-spacing: -0.01em;
   transform-origin: bottom right;
   will-change: transform, opacity, filter;
+}
+
+/* Animated by the first reveal (the h1 itself belongs to the scroll timeline). */
+.titleInner {
+  display: block;
 }
 
 .titleMuted {

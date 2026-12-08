@@ -36,7 +36,7 @@ export function AboutSection() {
     <section
       id="about"
       aria-labelledby="about-title"
-      className="relative z-20 min-h-svh overflow-hidden border-t-[3px] border-pencil bg-notebook px-7 py-28 text-pencil in-data-hero-pinned:-mt-[100svh] max-md:px-[18px] max-md:pb-[70px]"
+      className="relative z-20 min-h-svh overflow-hidden border-t-[3px] border-pencil bg-notebook px-7 py-28 text-pencil in-data-hero-pinned:-mt-[100lvh] max-md:px-[18px] max-md:pb-[70px]"
     >
       {/* Giant faint background word */}
       <span

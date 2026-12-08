@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 
 import { Header } from "@/components/layout/header";
+import { Preloader } from "@/components/layout/preloader";
 import { siteConfig } from "@/config/site";
 import { kalam, patrickHand } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
@@ -34,7 +35,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang={siteConfig.locale} className={cn(kalam.variable, patrickHand.variable)}>
       <body className="antialiased">
+        {/* Without JavaScript the preloader could never lift: hide it. */}
+        <noscript>
+          <style>{"[data-preloader]{display:none}html{overflow:visible!important}"}</style>
+        </noscript>
         <SmoothScrollProvider>
+          <Preloader />
           <Header />
           {children}
         </SmoothScrollProvider>

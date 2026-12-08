@@ -8,6 +8,7 @@ import { SplitWords } from "@/components/animations/split-words";
 import { WobblyButton } from "@/components/ui/wobbly-button";
 import { siteConfig } from "@/config/site";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { onPreloaderExit } from "@/lib/preloader";
 import { cn } from "@/lib/utils";
 
 import { heroGridImages } from "./assets";
@@ -65,6 +66,18 @@ const DARKNESS = { center: 0.94, sides: 0.6, cover: 0.75 } as const;
  */
 const WORD_DURATION = 0.5;
 
+/**
+ * First reveal, as the preloader's curtain lifts (see src/lib/preloader.ts):
+ * the wordmark lines and the title rise and fade in, like the reference.
+ */
+const INTRO = {
+  y: 28,
+  duration: 0.8,
+  stagger: 0.08,
+  titleDelay: 0.15,
+  ease: "power3.out",
+} as const;
+
 const TITLE = { muted: "No act of", rest: " kindness is ever too small." };
 
 // Placeholder copy — replace with the organization's own words.
@@ -83,6 +96,31 @@ const ABOUT_SEGMENTS = [
 export function Hero() {
   const rootRef = useRef<HTMLDivElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
+
+  // First reveal, once the preloader lifts. Separate from the scroll timeline
+  // (which matchMedia rebuilds on resize), so it plays only once. It animates
+  // the inner elements, so it never fights the scroll tweens.
+  useGSAP(
+    (_context, contextSafe) => {
+      const select = gsap.utils.selector(rootRef);
+      const lines = select<HTMLElement>("[data-hero-logo-line]");
+      const titleInner = select<HTMLElement>("[data-hero-title-inner]");
+      if (!contextSafe || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      gsap.set(lines, { autoAlpha: 0, y: INTRO.y });
+      gsap.set(titleInner, { autoAlpha: 0, y: INTRO.y });
+
+      const reveal = contextSafe((delay: number) => {
+        gsap
+          .timeline({ delay, defaults: { duration: INTRO.duration, ease: INTRO.ease } })
+          .to(lines, { autoAlpha: 1, y: 0, stagger: INTRO.stagger }, 0)
+          .to(titleInner, { autoAlpha: 1, y: 0 }, INTRO.titleDelay);
+      });
+
+      return onPreloaderExit(reveal);
+    },
+    { scope: rootRef },
+  );
 
   useGSAP(
     () => {
@@ -127,12 +165,13 @@ export function Hero() {
           const logoEnd = isDesktop ? TIMELINE.logoEnd : TIMELINE.wordsStart;
 
           // Scale at which the inside of the center tile exactly covers the
-          // hero (≈ 1, it only absorbs the grid gaps). clientWidth excludes
-          // the sketch border, so the border starts just off screen.
+          // visible hero (the stage, 100dvh; ≈ 1, it only absorbs the grid
+          // gaps). clientWidth excludes the sketch border, so the border
+          // starts just off screen.
           const getInitialGalleryScale = () =>
             Math.max(
-              section.clientWidth / centerTile.clientWidth,
-              section.clientHeight / centerTile.clientHeight,
+              stage.clientWidth / centerTile.clientWidth,
+              stage.clientHeight / centerTile.clientHeight,
             );
 
           // Size of the small header logo at the end of the hero.
@@ -141,12 +180,22 @@ export function Hero() {
             return logo.offsetWidth > 0 ? targetWidth / logo.offsetWidth : 0.15;
           };
 
-          // Start the large logo resting on the bottom edge of the hero.
+          // Start the large logo resting on the bottom edge of the visible
+          // hero (the stage is 100dvh: above the phone's browser bars).
           const getInitialLogoY = () => {
             const topOffset = isDesktop ? 20 : 18;
             const bottomOffset = isDesktop ? 4 : 12;
-            return section.clientHeight - topOffset - logo.offsetHeight - bottomOffset;
+            return stage.clientHeight - topOffset - logo.offsetHeight - bottomOffset;
           };
+
+          // Blur + mix-blend-mode on the title flickers on phone GPUs, so
+          // phones only fade and shrink it.
+          const titleFrom = isDesktop
+            ? { autoAlpha: 1, scale: 1, filter: "blur(0px)" }
+            : { autoAlpha: 1, scale: 1 };
+          const titleTo = isDesktop
+            ? { autoAlpha: 0, scale: 0.6, filter: "blur(10px)" }
+            : { autoAlpha: 0, scale: 0.6 };
 
           gsap.set(logo, { transformOrigin: "top left" });
 
@@ -205,13 +254,8 @@ export function Hero() {
             )
             .fromTo(
               title,
-              { autoAlpha: 1, scale: 1, filter: "blur(0px)" },
-              {
-                autoAlpha: 0,
-                scale: 0.6,
-                filter: "blur(10px)",
-                duration: TIMELINE.titleEnd - TIMELINE.titleStart,
-              },
+              titleFrom,
+              { ...titleTo, duration: TIMELINE.titleEnd - TIMELINE.titleStart },
               TIMELINE.titleStart,
             )
             // Zoom out from the illustration. force3D keeps the gallery on one
@@ -309,8 +353,12 @@ export function Hero() {
       >
         <span className={styles.logoClip}>
           <span className={cn(styles.logo, styles.displayFont)}>
-            <span className={styles.logoLine}>Sano</span>
-            <span className={styles.logoLine}>Sansar</span>
+            <span data-hero-logo-line className={styles.logoLine}>
+              Sano
+            </span>
+            <span data-hero-logo-line className={styles.logoLine}>
+              Sansar
+            </span>
           </span>
         </span>
       </a>
@@ -364,7 +412,9 @@ export function Hero() {
 
           {/* Shown on first paint, next to the large wordmark. */}
           <h1 data-hero-title className={styles.title}>
-            <span className={styles.titleMuted}>{TITLE.muted}</span> {TITLE.rest}
+            <span data-hero-title-inner className={styles.titleInner}>
+              <span className={styles.titleMuted}>{TITLE.muted}</span> {TITLE.rest}
+            </span>
           </h1>
 
           {/* Revealed on the darkened center tile as the visitor scrolls. */}

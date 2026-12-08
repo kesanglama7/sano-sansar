@@ -112,7 +112,7 @@ export function MenuPanel({ id, open, activeHref, onClose, onNavigate }: MenuPan
         id={id}
         data-menu-panel
         aria-label="Main navigation"
-        className="absolute inset-y-0 right-0 w-full bg-[#1a1a1a] text-white md:w-[450px]"
+        className="absolute inset-y-0 right-0 w-full bg-night text-white md:w-[450px]"
       >
         <div className="flex h-full flex-col justify-between overflow-x-hidden overflow-y-auto px-12 pt-32 pb-10 max-md:px-10">
           <div className="flex flex-col gap-4">
@@ -156,7 +156,7 @@ export function MenuPanel({ id, open, activeHref, onClose, onNavigate }: MenuPan
           aria-hidden="true"
           viewBox="0 0 100 1000"
           preserveAspectRatio="none"
-          className="pointer-events-none absolute top-0 -left-[99px] h-full w-[100px] fill-[#1a1a1a]"
+          className="pointer-events-none absolute top-0 -left-[99px] h-full w-[100px] fill-night"
         >
           <path data-menu-curve d={CURVE_BULGED} />
         </svg>
